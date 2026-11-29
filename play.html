@@ -29,6 +29,31 @@
     padding: 8px 16px; border-radius: 20px; opacity: 0; transform: translateY(-8px); transition: .3s; pointer-events: none; }
   #toast.on { opacity: 1; transform: none; }
   .spacer { flex: 1; pointer-events: none; }
+  /* 🎯 미션 · 📖 크기 도감 (앱과 같다) */
+  #mission { display: none; margin-top: 8px; padding: 8px 8px 8px 14px; align-items: center; gap: 8px; background: rgba(43,30,102,.93); pointer-events: auto; }
+  #mission.on { display: flex; }
+  #ms-find { font-weight: 700; font-size: 15px; }
+  #ms-stop { white-space: nowrap; flex: none; }
+  #mission > div { flex: 1; min-width: 0; }
+  #ms-hint { font-size: 13px; color: #FFE6A0; font-variant-numeric: tabular-nums; }
+  #result { text-align: center; }
+  #rs-stars { font-size: 34px; margin: 4px 0; }
+  #rs-time { color: #FFE6A0; margin-bottom: 10px; }
+  #rs-total { color: var(--soft); font-size: 13px; margin: 10px 0 14px; }
+  #book { width: min(94vw, 560px); max-width: none; max-height: 90vh; padding: 0; }
+  #book[open] { display: flex; flex-direction: column; }
+  #book .head { padding: 16px 16px 6px; }
+  #book .head h2 { margin: 0 0 2px; }
+  #bk-sub { color: var(--soft); font-size: 13px; }
+  #bk-scroll { flex: 1; overflow-y: auto; padding: 0 16px 8px; }
+  #bk-scroll h3 { font-size: 13px; margin: 12px 0 6px; }
+  #bk-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  #bk-grid button { border: 0; border-radius: 14px; background: #2B3170; color: #fff; font: inherit; padding: 10px 4px; cursor: pointer; }
+  #bk-grid button:disabled { background: #1C2050; cursor: default; }
+  #bk-grid .e { font-size: 26px; } #bk-grid .n { font-size: 12px; line-height: 1.25; min-height: 2.5em; } #bk-grid .p { font-size: 10px; color: #9AA4E0; }
+  #book .foot { display: flex; gap: 6px; align-items: center; padding: 10px 14px 14px; border-top: 1px solid #ffffff14; }
+  #book .foot .grow { flex: 1; }
+  #bk-credits-body { white-space: pre-line; font-size: 13px; line-height: 1.5; color: var(--soft); }
   #fact { max-width: 520px; width: calc(100% - 48px); margin-right: 48px; padding: 14px; opacity: 0; transform: translateY(12px);
     transition: .35s; pointer-events: none; }
   #fact.on { opacity: 1; transform: none; pointer-events: auto; }
@@ -96,7 +121,7 @@
   #expert .btn.ghost:disabled { opacity: .35; cursor: default; }
   #fact-body { font-size: 15px; line-height: 1.45; margin-top: 4px; }
   .row { display: flex; gap: 6px; width: calc(100% - 48px); max-width: 640px; margin: 10px 48px 0 0; }
-  .pill { flex: 1; min-height: 44px; border: 0; border-radius: 22px; background: var(--panel); color: #fff; font: inherit;
+  .pill { flex: 1; min-width: 0; line-height: 1.15; min-height: 44px; border: 0; border-radius: 22px; background: var(--panel); color: #fff; font: inherit;
     font-size: 13px; font-weight: 700; padding: 6px; cursor: pointer; }
   .pill.active { background: var(--gold); color: var(--ink); }
   .pill.app { background: linear-gradient(135deg, #FFD34D, #FFB347); color: var(--ink); }
@@ -146,6 +171,7 @@
     <select id="place" aria-label="Start"></select>
   </div>
   <div id="toast"></div>
+  <div id="mission" class="card"><div><div id="ms-find"></div><div id="ms-hint"></div></div><button id="ms-stop" class="btn ghost"></button></div>
   <div class="spacer"></div>
   <div id="fact" class="card">
     <div class="tiers"><button class="chip" data-tier="0"></button><button class="chip" data-tier="1"></button><button class="chip" data-tier="2"></button><button class="chip" data-tier="3"></button></div>
@@ -157,6 +183,8 @@
   <div class="row">
     <button id="btn-space" class="pill"></button>
     <button id="btn-quark" class="pill"></button>
+    <button id="btn-mission" class="pill"></button>
+    <button id="btn-book" class="pill"></button>
     <button id="btn-app" class="pill app"></button>
   </div>
 </div>
@@ -220,6 +248,26 @@
     <button id="ex-up" class="btn ghost"></button><button id="ex-down" class="btn ghost"></button>
     <span class="grow"></span><button id="ex-close" class="btn gold"></button>
   </div>
+</dialog>
+
+<dialog id="result">
+  <h2 id="rs-title"></h2>
+  <div id="rs-stars"></div>
+  <div id="rs-time"></div>
+  <p id="rs-fact"></p>
+  <div id="rs-total"></div>
+  <div class="dlg-btns"><button id="rs-explore" class="btn ghost"></button><button id="rs-next" class="btn gold"></button></div>
+</dialog>
+
+<dialog id="book">
+  <div class="head"><h2 id="bk-title"></h2><div id="bk-sub"></div></div>
+  <div id="bk-scroll">
+    <h3 id="bk-where"></h3>
+    <div class="tiers branches" id="bk-branches"></div>
+    <div id="bk-grid" style="margin-top:12px"></div>
+    <details style="margin-top:12px"><summary id="bk-credits"></summary><p id="bk-credits-body"></p></details>
+  </div>
+  <div class="foot"><span class="grow"></span><button id="bk-close" class="btn gold"></button></div>
 </dialog>
 
 <dialog id="app-sheet">

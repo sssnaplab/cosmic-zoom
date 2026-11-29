@@ -109,7 +109,10 @@ const st = {
   autoDir: 0, touching: false, vel: 0, lastDrag: 0, flyTarget: null, stillTime: 0,
   tier: +(store.get("tier") ?? (store.get("deep") === "1" ? 2 : 0)) || 0,
   solved: new Set((() => { try { return JSON.parse(store.get("quiz") || "[]"); } catch { return []; } })()),
-  discovered: new Set(["🧒"]), toast: null, toastTime: 0,
+  discovered: new Set((() => { try { return ["🧒", ...JSON.parse(store.get("disc") || "[]")]; } catch { return ["🧒"]; } })()),
+  toast: null, toastTime: 0,
+  mission: null, result: null, hold: 0,
+  stars: +(store.get("stars") || 0), missionsDone: +(store.get("missions") || 0),
   attract: EMBED, attractWait: 0, attractNext: 1,
 };
 {
@@ -168,9 +171,87 @@ function step(dt) {
   const near = Math.abs(st.logW - LEVELS[st.current].logS) < 0.6;
   if (st.settled && near && !st.discovered.has(LEVELS[st.current].emoji)) {
     st.discovered.add(LEVELS[st.current].emoji);
-    if (!st.attract) { st.toast = st.current; st.toastTime = 0; }
+    if (!st.attract) store.set("disc", JSON.stringify([...st.discovered]));
+    if (!st.attract && !st.mission) { st.toast = st.current; st.toastTime = 0; }
+  }
+  // 🎯 미션: 목표 단계에 0.5초 머무르면 성공, 걸린 시간으로 별 1~3개 (앱 ZoomState 와 같다)
+  const m = st.mission;
+  if (m && !st.result) {
+    st.hold = st.current === m.target && near && !st.touching ? st.hold + dt : 0;
+    if (st.hold > 0.5) {
+      const sec = st.time - m.start, stars = sec < 15 ? 3 : sec < 30 ? 2 : 1;
+      st.result = { target: m.target, sec, stars }; st.mission = null;
+      st.stars += stars; st.missionsDone += 1;
+      store.set("stars", String(st.stars)); store.set("missions", String(st.missionsDone));
+      showResult();
+    }
   }
   if (st.toast != null) { st.toastTime += dt; if (st.toastTime > 2.6) st.toast = null; }
+}
+
+// ── 🎯 미션 · 📖 크기 도감 (앱 ZoomState·CollectionDialog 와 같다) ──
+const ALL_LEVELS = (() => {
+  const out = [...TOP_LEVELS];
+  for (const br of BRANCHES) for (const lv of br.mid) if (!out.includes(lv)) out.push(lv);
+  return out.concat(BOTTOM_LEVELS);
+})();
+function startMission() {
+  userAct();
+  st.result = null; st.autoDir = 0; st.flyTarget = null; st.hold = 0;
+  const idx = LEVELS.map((_, i) => i);
+  const undisc = idx.filter(i => i !== st.current && !st.discovered.has(LEVELS[i].emoji));
+  const pool = undisc.length && Math.random() < 0.6 ? undisc : idx.filter(i => Math.abs(i - st.current) >= 2);
+  st.mission = { target: pool[Math.floor(Math.random() * pool.length)], start: st.time };
+  $("#result").open && $("#result").close();
+}
+function stopMission() { st.mission = null; st.result = null; }
+function showResult() {
+  const r = st.result, lv = LEVELS[r.target];
+  $("#rs-title").textContent = fmt(U.found.s, lv.emoji, lv.name);
+  $("#rs-stars").textContent = "⭐".repeat(r.stars) + "☆".repeat(3 - r.stars);
+  $("#rs-time").textContent = fmt(U.arrivedIn.s, r.sec);
+  $("#rs-fact").textContent = lv.fact;
+  $("#rs-total").textContent = fmt(U.starsTotal.s, st.stars, st.missionsDone);
+  $("#rs-next").textContent = U.nextMission.s;
+  $("#rs-explore").textContent = U.explore.s;
+  if (!$("#result").open) $("#result").showModal();
+  document.activeElement?.blur();
+}
+function flyToLevel(lv) {
+  if (!LEVELS.includes(lv)) { const br = BRANCHES.find(b => b.levels.includes(lv)); if (br) setBranch(br.id, true); }
+  const i = LEVELS.indexOf(lv);
+  if (i >= 0) flyTo(i);
+}
+function openBook() {
+  userAct();
+  $("#bk-title").textContent = fmt(U.book.s, st.discovered.size, ALL_LEVELS.length);
+  $("#bk-sub").textContent = fmt(U.bookSub.s, st.stars);
+  $("#bk-where").textContent = S.enterWhere.s;
+  const brBox = $("#bk-branches"); brBox.innerHTML = "";
+  for (const br of BRANCHES) {
+    const b = document.createElement("button");
+    b.className = "chip" + (br.id === BODY.branch ? " on" : "");
+    b.textContent = `${br.emoji} ${br.name.s}`;
+    b.addEventListener("click", () => { setBranch(br.id); openBook(); });
+    brBox.appendChild(b);
+  }
+  const grid = $("#bk-grid"); grid.innerHTML = "";
+  for (const lv of ALL_LEVELS) {
+    const known = st.discovered.has(lv.emoji), b = document.createElement("button");
+    b.disabled = !known || !!st.mission;
+    b.innerHTML = `<div class="e"></div><div class="n"></div><div class="p"></div>`;
+    b.querySelector(".e").textContent = known ? lv.emoji : "❓";
+    b.querySelector(".n").textContent = known ? lv.name : "???";
+    b.querySelector(".p").textContent = powerText(lv.logS).replace(" m", " m");
+    b.addEventListener("click", () => { $("#book").close(); flyToLevel(lv); });
+    grid.appendChild(b);
+  }
+  $("#bk-credits").textContent = U.photoCredits.s;
+  $("#bk-credits-body").textContent = U.photoCreditsBody.s;
+  $("#bk-close").textContent = U.close.s;
+  $("#ms-stop").textContent = U.stop.s;
+  if (!$("#book").open) $("#book").showModal();
+  document.activeElement?.blur(); $("#bk-scroll").scrollTop = 0;
 }
 
 // ── 화면 ───────────────────────────────────────────────────────────
@@ -190,7 +271,7 @@ resize();
 const ui = {
   title: $("#title-name"), sub: $("#title-sub"), fact: $("#fact"), factHead: $("#fact-head"), factBody: $("#fact-body"),
   toast: $("#toast"), ladder: $("#ladder"), knob: $("#ladder-knob"), btnSpace: $("#btn-space"), btnQuark: $("#btn-quark"),
-  btnApp: $("#btn-app"), place: $("#place"), lang: $("#lang"),
+  btnApp: $("#btn-app"), btnMission: $("#btn-mission"), btnBook: $("#btn-book"), mission: $("#mission"), place: $("#place"), lang: $("#lang"),
 };
 
 function buildLadder() {
@@ -245,6 +326,7 @@ function applyLang() {
   $("#app-close").textContent = U.close.s;
   $("#embed-hint").textContent = W.tapToPlay.s;
   ui.btnApp.textContent = NATIVE ? W.info.s : W.getApp.s;
+  $("#ms-stop").textContent = U.stop.s;
   if (NATIVE) { $("#app-title").textContent = U.appName.s; $("#app-body").textContent = W.nativeBody.s; }
   ui.lang.title = W.lang.s;
   buildLadder(); buildMenus();
@@ -252,6 +334,8 @@ function applyLang() {
   if (typeof renderChip === "function") renderChip();
   if ($("#deep").open) openDeep(deepUi.idx);
   if ($("#expert").open) openExpert(exUi.idx);
+  if ($("#book").open) openBook();
+  if ($("#result").open && st.result) showResult();
   if ($("#lesson").open) openLesson(lsUi.lv, lsUi.i);
   if (typeof renderBranches === "function") renderBranches();
 }
@@ -259,6 +343,13 @@ function applyLang() {
 $("#btn-space").addEventListener("click", () => toggleAuto(1));
 $("#btn-quark").addEventListener("click", () => toggleAuto(-1));
 ui.btnApp.addEventListener("click", () => { userAct(); $("#app-sheet").showModal(); });
+ui.btnMission.addEventListener("click", () => startMission());
+ui.btnBook.addEventListener("click", () => openBook());
+$("#ms-stop").addEventListener("click", () => stopMission());
+$("#rs-next").addEventListener("click", () => { $("#result").close(); startMission(); });
+$("#rs-explore").addEventListener("click", () => { $("#result").close(); st.result = null; });
+$("#bk-close").addEventListener("click", () => $("#book").close());
+$("#book").addEventListener("click", e => { if (e.target === $("#book")) $("#book").close(); });
 $("#app-close").addEventListener("click", () => $("#app-sheet").close());
 $("#app-play").addEventListener("click", e => { if (!CONFIG.launched) e.preventDefault(); });
 $("#app-play").href = CONFIG.play;
@@ -492,7 +583,7 @@ function updateUi() {
   const sub = fmt(U.screenWidth.s, sizeText(shownW)) + "  ·  " + powerText(Math.log10(shownW));
   if (title !== lastTitle) { ui.title.textContent = title; lastTitle = title; }
   if (ui.sub.textContent !== sub) ui.sub.textContent = sub;
-  const showFact = st.settled && !st.attract;
+  const showFact = st.settled && !st.attract && !st.mission;
   const tier = shownTier(lv);
   const key = st.current + "t" + tier;
   if (showFact && lastFact !== key) {
@@ -523,6 +614,18 @@ function updateUi() {
     if (st.toast != null) ui.toast.textContent = fmt(U.newFind.s, `${LEVELS[st.toast].emoji} ${LEVELS[st.toast].name}`);
     ui.toast.classList.toggle("on", st.toast != null);
   }
+  // 미션 배너와 아래 버튼
+  ui.mission.classList.toggle("on", !!st.mission);
+  if (st.mission) {
+    const t = LEVELS[st.mission.target], diff = st.logW - t.logS;
+    const hint = st.current === st.mission.target ? U.almost.s : diff > 0 ? U.zoomIn.s : U.zoomOut.s;
+    const find = fmt(U.missionFind.s, t.emoji, t.name), line = hint + "   " + fmt(U.seconds.s, st.time - st.mission.start);
+    if ($("#ms-find").textContent !== find) $("#ms-find").textContent = find;
+    if ($("#ms-hint").textContent !== line) $("#ms-hint").textContent = line;
+  }
+  const mLabel = st.mission ? U.newMission.s : U.mission.s, bLabel = `📖 ${st.discovered.size}/${ALL_LEVELS.length}`;
+  if (ui.btnMission.textContent !== mLabel) ui.btnMission.textContent = mLabel;
+  if (ui.btnBook.textContent !== bLabel) ui.btnBook.textContent = bLabel;
   ui.btnSpace.textContent = st.autoDir === 1 && !st.attract ? U.pause.s : U.toSpace.s;
   ui.btnQuark.textContent = st.autoDir === -1 && !st.attract ? U.pause.s : U.toQuark.s;
   ui.btnSpace.classList.toggle("active", st.autoDir === 1 && !st.attract);
