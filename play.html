@@ -124,6 +124,8 @@
   #embed-hint { display: none; }
   /* 랜딩 페이지에 넣을 때: 메뉴를 줄이고, 저절로 돌 때는 안내만 */
   body.embed .menus, body.embed #btn-app { display: none; }
+  /* iOS 앱 안: 스토어·웹 링크는 숨기고 정보(사진 출처)만 */
+  body.native #app-play, body.native #app-about { display: none; }
   body.embed.attract #embed-hint { display: block; position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%);
     background: rgba(255,211,77,.95); color: var(--ink); font-weight: 700; font-size: 14px; padding: 8px 16px; border-radius: 20px;
     pointer-events: none; animation: bob 2s ease-in-out infinite; white-space: nowrap; }

@@ -11,10 +11,10 @@ const CONFIG = {
 // 웹에만 있는 문구
 const W = {
   intro: L(
-    "The center of the screen is YOU.\n\n🖱️ Scroll the mouse wheel, pinch on a trackpad or phone, or drag up and down.\n⬆️ Zoom in → hand, cells, atoms, all the way to quarks!\n⬇️ Zoom out → your city, Earth, galaxies, the edge of the universe!\n\nOr just press 🚀 / 🔬 and enjoy the ride.\n📗 🎓 Older? Pick 📗 Learn (high school & adults) or 🎓 Deep (university) on the info card.",
-    "지금 화면 가운데는 바로 '나'예요.\n\n🖱️ 마우스 휠을 굴리거나, 트랙패드·휴대폰에서 두 손가락으로 벌리고 오므리거나, 위아래로 끌어 보세요.\n⬆️ 확대 → 손, 세포, 원자, 쿼크까지!\n⬇️ 축소 → 우리 도시, 지구, 은하, 우주 끝까지!\n\n🚀 / 🔬 버튼을 누르면 저절로 여행해요.\n📗 🎓 설명 카드에서 수준을 골라 보세요: 📗 학습(고등학생·일반인), 🎓 심화(대학생).",
-    "画面のまん中は「あなた」です。\n\n🖱️ マウスホイール、トラックパッドやスマホの2本指、または上下ドラッグで。\n⬆️ 拡大 → 手、細胞、原子、クォークまで！\n⬇️ 縮小 → 街、地球、銀河、宇宙の果てまで！\n\n🚀 / 🔬 ボタンで自動の旅もできます。\n📗 🎓 説明カードでレベルを選べます：📗 まなぶ(高校生・一般)、🎓 くわしく(大学生)。",
-    "屏幕中间就是“你”。\n\n🖱️ 滚动鼠标滚轮，在触控板或手机上双指缩放，或上下拖动。\n⬆️ 放大 → 手、细胞、原子，一直到夸克！\n⬇️ 缩小 → 城市、地球、星系，一直到宇宙尽头！\n\n按 🚀 / 🔬 可以自动旅行。\n📗 🎓 可在说明卡上选择程度：📗 学习(高中生、成人)、🎓 深入(大学生)。"),
+    "The center of the screen is YOU.\n\n🤏 Pinch with two fingers or drag up and down (mouse wheel on a computer).\n⬆️ Zoom in → hand, cells, atoms, quarks!\n⬇️ Zoom out → your city, Earth, galaxies, the edge of the universe!\n\n🫀 From ‘Me’ you can dive into 11 paths inside the body — eye, heart, brain, bone and more.\n🧒📗🎓🔬 Pick a level on the fact card: Kids, Learn, Deep or Expert.",
+    "지금 화면 가운데는 바로 '나'예요.\n\n🤏 두 손가락으로 벌리고 오므리거나 위아래로 끌어 보세요(컴퓨터는 마우스 휠).\n⬆️ 확대 → 손, 세포, 원자, 쿼크까지!\n⬇️ 축소 → 우리 도시, 지구, 은하, 우주 끝까지!\n\n🫀 '나'에서 눈·심장·뇌·뼈 등 몸속 11갈래로 들어갈 수 있어요.\n🧒📗🎓🔬 설명 카드에서 어린이·학습·심화·전문 수준을 골라 보세요.",
+    "画面のまん中は「あなた」です。\n\n🤏 2本指で広げたりつまんだり、上下にドラッグしてみよう(パソコンはマウスホイール)。\n⬆️ 拡大 → 手、細胞、原子、クォークまで！\n⬇️ 縮小 → 街、地球、銀河、宇宙のはてまで！\n\n🫀「わたし」から目・心臓・脳・骨など体の中の11の道へ入れます。\n🧒📗🎓🔬 説明カードで、こども・まなぶ・くわしく・専門のレベルを選ぼう。",
+    "屏幕中间就是“你”。\n\n🤏 用两根手指张开、捏合，或上下拖动(电脑上用鼠标滚轮)。\n⬆️ 放大 → 手、细胞、原子、夸克！\n⬇️ 缩小 → 城市、地球、星系、宇宙边缘！\n\n🫀 从“我”可以进入眼睛、心脏、大脑、骨头等11条身体里的路线。\n🧒📗🎓🔬 在说明卡上选择儿童、学习、深入或专业等级。"),
   getApp: L("📱 Get the app", "📱 앱 받기", "📱 アプリ", "📱 下载应用"),
   appTitle: L("More in the app", "앱에서 더 많이", "アプリではもっと", "应用里还有更多"),
   appBody: L(
@@ -27,6 +27,13 @@ const W = {
   about: L("About the app", "앱 소개", "アプリについて", "了解应用"),
   tapToPlay: L("Tap to try it yourself", "눌러서 직접 해 보기", "タップして自分で操作", "点击亲自试试"),
   lang: L("Language", "언어", "言語", "语言"),
+  // iOS 앱(WKWebView, ?native=ios)에서만: Play 버튼 대신 앱 정보·사진 출처
+  info: L("ℹ️ Info", "ℹ️ 정보", "ℹ️ 情報", "ℹ️ 信息"),
+  nativeBody: L(
+    "From the edge of the universe to a quark — and into your own body.\n📵 No ads · no sign-up · no tracking · works offline",
+    "우주 끝에서 쿼크까지, 그리고 내 몸속으로.\n📵 광고 없음 · 회원가입 없음 · 추적 없음 · 인터넷 없이도 돼요",
+    "宇宙のはてからクォークまで、そして自分の体の中へ。\n📵 広告なし・会員登録なし・追跡なし・オフラインでも使える",
+    "从宇宙边缘到夸克，再到你自己的身体里。\n📵 无广告 · 无需注册 · 无追踪 · 离线可用"),
 };
 
 // '나'에서 들어갈 신체 갈래. 위쪽(우주~나)과 아래쪽(원자~끈)은 모든 갈래가 같다
@@ -68,6 +75,8 @@ const store = {
 // ── 언어·출발 위치 고르기 ──────────────────────────────────────────
 const params = new URLSearchParams(location.search);
 const EMBED = params.get("embed") === "1";
+const NATIVE = params.get("native") === "ios";
+if (NATIVE) document.body.classList.add("native");
 function pickLang() {
   const q = params.get("lang") || store.get("lang");
   if (["en", "ko", "ja", "zh"].includes(q)) return q;
@@ -235,7 +244,8 @@ function applyLang() {
   $("#app-about").textContent = W.about.s;
   $("#app-close").textContent = U.close.s;
   $("#embed-hint").textContent = W.tapToPlay.s;
-  ui.btnApp.textContent = W.getApp.s;
+  ui.btnApp.textContent = NATIVE ? W.info.s : W.getApp.s;
+  if (NATIVE) { $("#app-title").textContent = U.appName.s; $("#app-body").textContent = W.nativeBody.s; }
   ui.lang.title = W.lang.s;
   buildLadder(); buildMenus();
   lastTitle = "";
@@ -308,6 +318,8 @@ function openDeep(i) {
   $("#deep-close").textContent = U.close.s;
   $("#deep-scroll").scrollTop = 0;
   if (!$("#deep").open) $("#deep").showModal();
+  // 열 때 첫 버튼에 포커스가 가며 중간으로 스크롤되지 않게 맨 위로
+  document.activeElement?.blur(); $("#deep-scroll").scrollTop = 0;
 }
 document.querySelectorAll(".tiers .chip[data-tier]").forEach(b => b.addEventListener("click", e => {
   e.stopPropagation(); userAct();
@@ -366,6 +378,7 @@ function openLesson(li, ti) {
   $("#ls-close").textContent = U.close.s;
   $("#ls-scroll").scrollTop = 0;
   if (!$("#lesson").open) $("#lesson").showModal();
+  document.activeElement?.blur(); $("#ls-scroll").scrollTop = 0;
 }
 function lessonStep(d) {
   let l = lsUi.lv, i = lsUi.i + d;
@@ -409,6 +422,8 @@ function openExpert(i) {
   $("#ex-close").textContent = U.close.s;
   $("#ex-scroll").scrollTop = 0;
   if (!$("#expert").open) $("#expert").showModal();
+  // 열 때 첫 버튼에 포커스가 가며 중간으로 스크롤되지 않게 맨 위로
+  document.activeElement?.blur(); $("#ex-scroll").scrollTop = 0;
 }
 $("#ex-show").addEventListener("click", () => { $("#ex-sol").style.display = "block"; $("#ex-show").style.display = "none"; });
 $("#ex-up").addEventListener("click", () => { const i = exUi.idx - 1; flyTo(i); openExpert(i); });
@@ -537,4 +552,12 @@ if (EMBED) {
 loadPhotos();
 applyLang();
 if (!EMBED && !store.get("intro") && !params.has("logW")) $("#intro").showModal();
+// 스크린샷·확인용(앱의 --ei tier / --es open 과 같다): ?tier=0~3 &open=lesson|deep|expert &topic=0
+if (params.has("tier")) { st.tier = +params.get("tier") || 0; renderChip(); }
+if (params.has("open")) setTimeout(() => {
+  const o = params.get("open");
+  if (o === "lesson") openLesson(st.current, +params.get("topic") || 0);
+  else if (o === "deep") openDeep(st.current);
+  else if (o === "expert") openExpert(st.current);
+}, 600);
 requestAnimationFrame(frame);
