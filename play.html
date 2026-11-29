@@ -30,7 +30,7 @@
   #toast.on { opacity: 1; transform: none; }
   .spacer { flex: 1; pointer-events: none; }
   /* 🎯 미션 · 📖 크기 도감 (앱과 같다) */
-  #mission { display: none; margin-top: 8px; padding: 8px 8px 8px 14px; align-items: center; gap: 8px; background: rgba(43,30,102,.93); pointer-events: auto; }
+  #mission { display: none; box-sizing: border-box; width: calc(100% - 48px); max-width: 640px; margin: 8px 48px 0 0; padding: 8px 8px 8px 14px; align-items: center; gap: 8px; background: rgba(43,30,102,.93); pointer-events: auto; }
   #mission.on { display: flex; }
   #ms-find { font-weight: 700; font-size: 15px; }
   #ms-stop { white-space: nowrap; flex: none; }
