@@ -121,8 +121,8 @@
   #expert .btn.ghost:disabled { opacity: .35; cursor: default; }
   #fact-body { font-size: 15px; line-height: 1.45; margin-top: 4px; }
   .row { display: flex; gap: 6px; width: calc(100% - 48px); max-width: 640px; margin: 10px 48px 0 0; }
-  .pill { flex: 1; min-width: 0; line-height: 1.15; min-height: 44px; border: 0; border-radius: 22px; background: var(--panel); color: #fff; font: inherit;
-    font-size: 13px; font-weight: 700; padding: 6px; cursor: pointer; }
+  .pill { flex: 1 1 auto; min-width: 0; line-height: 1.15; min-height: 44px; border: 0; border-radius: 22px; background: var(--panel); color: #fff; font: inherit;
+    font-size: 13px; font-weight: 700; padding: 6px 7px; cursor: pointer; }
   .pill.active { background: var(--gold); color: var(--ink); }
   .pill.app { background: linear-gradient(135deg, #FFD34D, #FFB347); color: var(--ink); }
   .menus { display: flex; gap: 6px; margin-top: 8px; }
@@ -155,6 +155,7 @@
     background: rgba(255,211,77,.95); color: var(--ink); font-weight: 700; font-size: 14px; padding: 8px 16px; border-radius: 20px;
     pointer-events: none; animation: bob 2s ease-in-out infinite; white-space: nowrap; }
   @keyframes bob { 50% { transform: translate(-50%, -4px); } }
+  @media (max-width: 440px) { .row { gap: 4px; } .pill { font-size: 12px; padding: 6px 5px; } }
   @media (max-width: 380px) { .pill { font-size: 12px; } #title-name { font-size: 19px; } }
 </style>
 </head>
