@@ -3,7 +3,7 @@
 
 const CONFIG = {
   // 정식 출시 후 true 로 바꾸면 버튼이 Play 스토어로 바로 간다
-  launched: false,
+  launched: true,
   play: "https://play.google.com/store/apps/details?id=com.sssnaplab.cosmiczoom&referrer=utm_source%3Dweb%26utm_medium%3Ddemo%26utm_campaign%3Dlaunch",
   landing: "./",
 };
