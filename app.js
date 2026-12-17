@@ -117,7 +117,7 @@ const st = {
 };
 {
   const l = parseFloat(params.get("logW"));
-  if (!isNaN(l)) { st.logW = clamp(l, MIN_LOG, MAX_LOG); st.current = currentLevel(st.logW); }
+  if (!isNaN(l)) { st.logW = clamp(l, MIN_LOG, SECRET_MAX); st.current = currentLevel(st.logW); }
 }
 function userAct() {
   if (st.attract) { st.attract = false; st.autoDir = 0; document.body.classList.remove("attract"); }
@@ -125,7 +125,7 @@ function userAct() {
 function touchStart() { userAct(); st.touching = true; st.flyTarget = null; st.autoDir = 0; st.vel = 0; }
 function drag(delta, now) {
   const before = st.logW;
-  st.logW = clamp(st.logW + delta * desertBoost(st.logW), MIN_LOG, MAX_LOG);
+  st.logW = clamp(st.logW + delta * desertBoost(st.logW) * secretResist(delta), MIN_LOG, SECRET_MAX);
   const dt = clamp(now - st.lastDrag, 1, 100) / 1000;
   if (st.lastDrag !== 0) st.vel = st.vel * 0.6 + (st.logW - before) / dt * 0.4;
   st.lastDrag = now;
@@ -136,7 +136,11 @@ function touchEnd(now) {
   st.vel = clamp(st.vel, -12, 12);
   st.lastDrag = 0;
 }
-function nudge(d) { userAct(); st.flyTarget = null; st.autoDir = 0; st.vel = 0; st.logW = clamp(st.logW + d * desertBoost(st.logW), MIN_LOG, MAX_LOG); st.stillTime = 0; }
+function nudge(d) { userAct(); st.flyTarget = null; st.autoDir = 0; st.vel = 0; st.logW = clamp(st.logW + d * desertBoost(st.logW) * secretResist(d), MIN_LOG, SECRET_MAX); st.stillTime = 0; }
+// 🛸 다중우주 너머(비밀 장면)는 손·휠로만, 그것도 한참 밀어야 간다
+function secretResist(d) { return d > 0 && st.logW > MAX_LOG - 0.2 ? 0.3 : 1; }
+const SECRET_LEVEL = Level(S.secretName, "🛸", 3e30, S.secretFact, C(0xFF2A1F40), false, () => {});
+function shownLevel() { return st.logW > SECRET_LOG ? SECRET_LEVEL : LEVELS[st.current]; }
 function flyTo(i) { userAct(); st.flyTarget = LEVELS[i].logS; st.autoDir = 0; st.vel = 0; }
 function setFromLadder(f) { userAct(); st.flyTarget = null; st.autoDir = 0; st.vel = 0; st.logW = logFromFrac(f); }
 function toggleAuto(dir) { userAct(); st.autoDir = st.autoDir === dir ? 0 : dir; st.flyTarget = null; st.vel = 0; }
@@ -157,7 +161,7 @@ function step(dt) {
     } else if (Math.abs(st.vel) > 0.02) {
       st.logW += st.vel * dt; st.vel *= Math.exp(-3.2 * dt);
     } else st.vel = 0;
-    st.logW = clamp(st.logW, MIN_LOG, MAX_LOG);
+    st.logW = clamp(st.logW, MIN_LOG, before > MAX_LOG ? SECRET_MAX : MAX_LOG);
   }
   // 소개 영상처럼 저절로 왕복(삽입 모드에서 아무도 안 만질 때)
   if (st.attract && st.autoDir === 0 && st.flyTarget == null) {
@@ -186,7 +190,10 @@ function step(dt) {
       showResult();
     }
   }
-  if (st.toast != null) { st.toastTime += dt; if (st.toastTime > 2.6) st.toast = null; }
+  if (st.settled && st.logW > SECRET_LOG + 0.4 && !store.get("secret") && !st.attract) {
+    store.set("secret", "1"); st.toast = "secret"; st.toastTime = 0;
+  }
+  if (st.toast != null) { st.toastTime += dt; if (st.toastTime > (st.toast === "secret" ? 3.2 : 2.6)) st.toast = null; }
 }
 
 // ── 🎯 미션 · 📖 크기 도감 (앱 ZoomState·CollectionDialog 와 같다) ──
@@ -417,6 +424,7 @@ document.querySelectorAll(".tiers .chip[data-tier]").forEach(b => b.addEventList
   st.tier = +b.dataset.tier; store.set("tier", String(st.tier)); renderChip();
 }));
 ui.fact.addEventListener("click", () => {
+  if (shownLevel() === SECRET_LEVEL) return;
   const t = shownTier(LEVELS[st.current]);
   if (t === 3) { userAct(); openExpert(st.current); }
   else if (t === 2) { userAct(); openDeep(st.current); }
@@ -481,6 +489,58 @@ function lessonStep(d) {
     i = d > 0 ? 0 : (LESSONS[LEVELS[l].emoji] || []).length - 1;
   }
 }
+// 📺 SnapLab 유튜브 우주 영상: 보호자 확인(곱셈)을 거쳐 YouTube 로 연다. iOS 앱은 셸이 주소를 받아 YouTube 앱/사파리로 넘긴다
+const vd = { url: null, ans: 0 };
+function videoUrl(id) { return VIDEOS.videos[id].long ? `https://www.youtube.com/watch?v=${id}` : `https://www.youtube.com/shorts/${id}`; }
+function openVideos(emoji, name) {
+  userAct();
+  $("#vd-title").textContent = U.videosTitle.s;
+  $("#vd-sub").textContent = `${emoji} ${name}`;
+  $("#vd-lead").textContent = U.videosLead.s;
+  $("#vd-channel").textContent = U.videosChannel.s;
+  $("#vd-close").textContent = U.close.s;
+  const list = $("#vd-list"); list.innerHTML = "";
+  for (const id of VIDEOS.levels[emoji] || []) {
+    const v = VIDEOS.videos[id], b = document.createElement("button");
+    b.className = "vid";
+    b.innerHTML = `<span class="ic">${v.long ? "🎬" : "▶️"}</span><span></span>`;
+    b.lastChild.textContent = v.t;
+    b.addEventListener("click", () => askGate(videoUrl(id)));
+    list.appendChild(b);
+  }
+  $("#vd-gate").classList.remove("on");
+  $("#videos").showModal();
+}
+function askGate(url) {
+  const nums = []; for (let n = 13; n <= 29; n++) if (n % 10) nums.push(n);
+  const a = nums[Math.floor(Math.random() * nums.length)], b = 3 + Math.floor(Math.random() * 7);
+  vd.url = url; vd.ans = a * b;
+  $("#vd-gate-title").textContent = U.gateTitle.s;
+  $("#vd-gate-leave").textContent = U.gateLeave.s;
+  $("#vd-gate-q").textContent = fmt(U.gateBody.s, a, b);
+  $("#vd-gate-wrong").textContent = "";
+  $("#vd-gate-ok").textContent = U.gateOk.s;
+  $("#vd-gate-cancel").textContent = U.cancel.s;
+  $("#vd-gate-in").value = "";
+  $("#vd-gate").classList.add("on");
+  $("#vd-gate").scrollIntoView({ block: "nearest" });
+  $("#vd-gate-in").focus();
+}
+function gateSubmit() {
+  if (+$("#vd-gate-in").value === vd.ans && vd.url) {
+    const url = vd.url; vd.url = null;
+    $("#vd-gate").classList.remove("on");
+    if (NATIVE) location.href = url; else window.open(url, "_blank", "noopener");
+  } else { $("#vd-gate-wrong").textContent = U.gateWrong.s; $("#vd-gate-in").value = ""; }
+}
+$("#fact-videos").addEventListener("click", e => { e.stopPropagation(); const lv = shownLevel(); openVideos(lv.emoji, lv.name); });
+$("#vd-channel").addEventListener("click", () => askGate(VIDEOS.channel));
+$("#vd-close").addEventListener("click", () => $("#videos").close());
+$("#videos").addEventListener("click", e => { if (e.target === $("#videos")) $("#videos").close(); });
+$("#vd-gate-ok").addEventListener("click", gateSubmit);
+$("#vd-gate-in").addEventListener("keydown", e => { if (e.key === "Enter") gateSubmit(); });
+$("#vd-gate-cancel").addEventListener("click", () => { vd.url = null; $("#vd-gate").classList.remove("on"); });
+
 $("#ls-prev").addEventListener("click", () => lessonStep(-1));
 $("#ls-next").addEventListener("click", () => lessonStep(1));
 $("#ls-close").addEventListener("click", () => $("#lesson").close());
@@ -577,7 +637,7 @@ $("#expert").addEventListener("click", e => { if (e.target === $("#expert")) $("
 // ── 그리기 반복 ────────────────────────────────────────────────────
 let lastTitle = "", lastFact = -1, lastToast = null;
 function updateUi() {
-  const lv = LEVELS[st.current];
+  const lv = shownLevel();
   const shownW = Math.pow(10, st.logW) * W_PX / refPx();
   const title = `${lv.emoji}  ${lv.name}`;
   const sub = fmt(U.screenWidth.s, sizeText(shownW)) + "  ·  " + powerText(Math.log10(shownW));
@@ -585,7 +645,7 @@ function updateUi() {
   if (ui.sub.textContent !== sub) ui.sub.textContent = sub;
   const showFact = st.settled && !st.attract && !st.mission;
   const tier = shownTier(lv);
-  const key = st.current + "t" + tier;
+  const key = (lv === SECRET_LEVEL ? "secret" : st.current) + "t" + tier;
   if (showFact && lastFact !== key) {
     ui.factHead.textContent = tier ? `${lv.emoji} ${lv.name}  ·  ${powerText(lv.logS)}` : fmt(U.about.s, lv.emoji, lv.name, sizeText(lv.size));
     if (tier === 1) {
@@ -600,6 +660,9 @@ function updateUi() {
       ui.factBody.replaceChildren(ol);
     } else ui.factBody.textContent = tier === 3 ? Lx(EXPERT[lv.emoji].t) : tier === 2 ? deepFor(lv).key.s : lv.fact;
     $("#fact-more").textContent = tier === 1 ? U.learnStart.s : tier === 3 ? U.expertMore.s : U.readMore.s;
+    const vids = (VIDEOS.levels[lv.emoji] || []);
+    $("#fact-videos").textContent = fmt(U.videosLink.s, vids.length);
+    $("#fact-videos").classList.toggle("on", vids.length > 0);
     const br = BRANCHES.find(b => b.id === BODY.branch);
     $("#branches").style.display = lv.emoji === "🧒" || br.mid.includes(lv) ? "" : "none";
     ui.fact.classList.toggle("deep", tier === 2);
@@ -611,7 +674,7 @@ function updateUi() {
   if (!showFact) lastFact = -1;
   if (st.toast !== lastToast) {
     lastToast = st.toast;
-    if (st.toast != null) ui.toast.textContent = fmt(U.newFind.s, `${LEVELS[st.toast].emoji} ${LEVELS[st.toast].name}`);
+    if (st.toast != null) ui.toast.textContent = st.toast === "secret" ? U.secretFound.s : fmt(U.newFind.s, `${LEVELS[st.toast].emoji} ${LEVELS[st.toast].name}`);
     ui.toast.classList.toggle("on", st.toast != null);
   }
   // 미션 배너와 아래 버튼

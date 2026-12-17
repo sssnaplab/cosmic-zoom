@@ -135,6 +135,13 @@ class Ctx {
     if (rD < 0.2 || !this.visible(xm, ym, rD)) return;
     this.disc(this.sx(xm), this.sy(ym), rD, color, a);
   }
+  oval(xm, ym, rxm, rym, color, a) {
+    if (a <= 0.003) return;
+    const rx = rxm * this.k, ry = rym * this.k;
+    if (rx < 0.3 || ry < 0.3 || !this.visible(xm, ym, Math.max(rx, ry))) return;
+    const g = this.g; this.alpha(a); g.fillStyle = color.s;
+    g.beginPath(); g.ellipse(this.sx(xm), this.sy(ym), rx, ry, 0, 0, 2 * Math.PI); g.fill();
+  }
   sphere(xm, ym, rm, base, a, minPx = 0) {
     if (a <= 0.003) return;
     const r = Math.max(rm * this.k, minPx);
@@ -363,7 +370,16 @@ const WebData = (() => {
     }
   }
   for (let i = 0; i < n; i++) for (let m = 0; m < 22; m++) p.push(nodes[2 * i] + r.gauss() * S * 0.012, nodes[2 * i + 1] + r.gauss() * S * 0.012);
-  return { S, nodes, edges, pts: p };
+  // 부츠 공허를 놓을 자리: 원점 근처에서 실(마디·점)과 가장 먼 곳
+  let best = -1, voidX = 0, voidY = 0;
+  for (let gi = -12; gi <= 12; gi++) for (let gj = -12; gj <= 12; gj++) {
+    const x = gi * S * 0.006, y = gj * S * 0.006;
+    if (Math.hypot(x, y) < S * 0.025) continue;
+    let dmin = Infinity;
+    for (let q = 0; q < p.length; q += 2) dmin = Math.min(dmin, Math.hypot(p[q] - x, p[q + 1] - y));
+    if (dmin > best) { best = dmin; voidX = x; voidY = y; }
+  }
+  return { S, nodes, edges, pts: p, voidX, voidY };
 })();
 
 function drawCosmicWeb(c, b, a) {
@@ -383,6 +399,14 @@ function drawCosmicWeb(c, b, a) {
   const m = b * c.band(25, 27);
   c.ring(0, 0, c.dp(10) / c.k, C(0xFFFFD34D), m, c.dp(2));
   c.label(S.weAreHere.s, 0, 0, m, C(0xFFFFD34D), 13, c.dp(24), true);
+  // 부츠 공허(지름 약 3억 3천만 광년): 은하가 거의 없는 거대한 빈 곳
+  const vb = b * c.band(24.4, 25.9);
+  if (vb > 0.003) {
+    const vr = 1.6e24;
+    c.circle(d.voidX, d.voidY, vr, C(0xFF000005), vb * 0.85);
+    c.ring(d.voidX, d.voidY, vr, C(0xFF8FA0FF), vb * 0.6, c.dp(1.4), true);
+    c.label(S.bootesVoid.s, d.voidX, d.voidY, vb, C(0xFFC8D0FF), 12, c.px(vr) + c.dp(14), true);
+  }
 }
 
 // ── 1. 라니아케아 초은하단 ─────────────────────────────────────────
@@ -401,7 +425,10 @@ const LaniData = (() => {
   for (let m = 0; m < 450; m++) p.push(gx + r.gauss() * S * 0.05, gy + r.gauss() * S * 0.05);
   for (let m = 0; m < 300; m++) { const rr = S * 0.65 * Math.sqrt(r.next()), an = r.next() * 2 * Math.PI; p.push(gx + rr * Math.cos(an), gy + rr * Math.sin(an)); }
   const samples = curves.map(cv => { const o = []; for (let i = 0; i <= 40; i++) o.push(...q(cv, i / 40)); return o; });
-  return { S, gx, gy, samples, pts: p };
+  // 페르세우스 은하단(약 2억 4천만 광년)
+  const px0 = -0.12 * S, py0 = -0.32 * S, perseus = [];
+  for (let i = 0; i < 80; i++) perseus.push(px0 + r.gauss() * S * 0.022, py0 + r.gauss() * S * 0.022);
+  return { S, gx, gy, samples, pts: p, px0, py0, perseus };
 })();
 
 function drawLaniakea(c, b) {
@@ -414,6 +441,17 @@ function drawLaniakea(c, b) {
   c.label(S.galaxiesFlow.s, d.gx, d.gy, m, C(0xFFFFE6A8), 12, c.dp(22));
   c.ring(0, 0, c.dp(9) / c.k, C(0xFFFFD34D), b * c.band(23.6, 25.0), c.dp(2));
   c.label(S.localGroup.s, 0, 0, b * c.band(23.6, 25.0), C(0xFFFFD34D), 12, c.dp(22), true);
+  // 페르세우스 은하단: 가운데 블랙홀이 뜨거운 가스에 ‘소리 물결’을 만든다
+  const pb = b * c.band(23.8, 24.9);
+  if (pb > 0.003) {
+    c.glow(d.px0, d.py0, Math.max(c.dp(10), c.px(d.S * 0.05)), C(0xFFFFB0E0), pb * 0.7);
+    c.dots(d.perseus, C(0xFFFFE0F4), c.dp(1.6), pb);
+    for (let n = 0; n < 3; n++) {
+      const ph = ((c.t / 2.4) + n / 3) % 1;
+      c.ring(d.px0, d.py0, d.S * (0.01 + 0.07 * ph), C(0xFFFF9AD8), pb * (1 - ph) * 0.8, c.dp(1.5));
+    }
+    c.label(S.perseus.s, d.px0, d.py0, pb, C(0xFFFFD0EC), 11, Math.max(c.dp(22), c.px(d.S * 0.08) + c.dp(10)), true);
+  }
 }
 
 // ── 2. 국부 은하군 ─────────────────────────────────────────────────
@@ -459,6 +497,18 @@ function drawLocalGroup(c, b) {
   c.label(S.lmc.s, 1.2e21, 1.0e21, b * c.band(21.0, 22.0), LABEL_SOFT, 11, c.dp(16));
   c.label(S.smc.s, 1.6e21, 1.55e21, b * c.band(21.0, 21.8), LABEL_SOFT, 11, c.dp(16));
   c.label(S.milkyWay.s, 0, 0, b * c.band(22.3, 23.6), C(0xFFFFD34D), 12, c.dp(22), true);
+  // 안드로메다가 우리은하 쪽으로 다가온다. 약 45억 년 뒤 충돌
+  const cb = b * c.band(22.4, 23.8);
+  if (cb > 0.003) {
+    const sx0 = d.ax * 0.7, sy0 = d.ay * 0.7, ex = d.ax * 0.16, ey = d.ay * 0.16, col = C(0xFFFF8A7A);
+    c.line(sx0, sy0, ex, ey, col, cb * 0.7, c.dp(1.6));
+    const len = Math.hypot(ex - sx0, ey - sy0), ux = (ex - sx0) / len, uy = (ey - sy0) / len, hl = c.dp(9) / c.k;
+    c.line(ex, ey, ex - (ux * 0.9 - uy * 0.5) * hl, ey - (uy * 0.9 + ux * 0.5) * hl, col, cb * 0.8, c.dp(1.6));
+    c.line(ex, ey, ex - (ux * 0.9 + uy * 0.5) * hl, ey - (uy * 0.9 - ux * 0.5) * hl, col, cb * 0.8, c.dp(1.6));
+    const f = (c.t / 3.5) % 1;
+    c.glow(sx0 + (ex - sx0) * f, sy0 + (ey - sy0) * f, c.dp(5), C(0xFFFFC0B0), cb);
+    c.label(S.crash.s, sx0 * 0.4 + ex * 0.6 - c.dp(70) / c.k, sy0 * 0.4 + ey * 0.6, cb, C(0xFFFFB0A0), 12, 0, true);
+  }
 }
 
 // ── 3. 우리은하 ────────────────────────────────────────────────────
@@ -489,7 +539,39 @@ function drawMilkyWay(c, b) {
   c.glow(0, 0, c.dp(7), SUN_COLOR, m);
   c.ring(0, 0, c.dp(12) / c.k, C(0xFFFFD34D), m, c.dp(2));
   c.label(S.sunHere.s, 0, 0, m, C(0xFFFFD34D), 12, c.dp(26), true);
-  c.label(S.galacticCenter.s, d.gx, d.gy, b * c.band(20.4, 21.7), C(0xFFFFE6A8), 11, c.dp(22));
+  c.label(S.galacticCenter.s, d.gx, d.gy, b * c.band(20.4, 21.7) * (1 - 0.9 * c.band(20.4, 21.6)), C(0xFFFFE6A8), 11, c.dp(22));
+  // 별이 태어나는 분홍 성운들
+  for (let q = 0; q < d.pink.length; q += 2) if (q % 6 === 0) c.glow(d.pink[q], d.pink[q + 1], Math.max(c.dp(4), c.px(4e18)), C(0x88FF6FB0), b * 0.45);
+  // 가운데 거대 블랙홀(궁수자리 A*): 빙글빙글 도는 빛 고리
+  const bh = b * c.band(20.4, 21.6);
+  if (bh > 0.003) {
+    c.glow(d.gx, d.gy, c.dp(16), C(0xFFFFB060), bh);
+    const rr = c.dp(7) / c.k;
+    for (let n = 0; n < 6; n++) {
+      const an = c.t * 2 + n * Math.PI / 3;
+      c.circle(d.gx + Math.cos(an) * rr, d.gy + Math.sin(an) * rr * 0.45, 0, C(0xFFFFD9A0), bh, c.dp(1.8));
+    }
+    c.circle(d.gx, d.gy, 0, BLACK, bh, c.dp(4));
+    c.label(S.sgrA.s, d.gx - c.dp(60) / c.k, d.gy, bh, C(0xFFFFD0A0), 11, c.dp(-22), true);
+  }
+  // 태양 근처의 볼거리(실제 거리, 방향은 그림용)
+  for (const sp of MW_SPOTS()) {
+    const nb = b * c.band(sp.lo, sp.hi);
+    if (nb <= 0.003) continue;
+    const x = Math.cos(sp.deg * Math.PI / 180) * sp.ly * LY, y = Math.sin(sp.deg * Math.PI / 180) * sp.ly * LY;
+    c.glow(x, y, c.dp(sp.glowDp), sp.color, nb);
+    if (sp.dark) { c.circle(x, y, 0, BLACK, nb, c.dp(3)); c.ring(x, y, c.dp(5) / c.k, C(0xFFB9A8FF), nb, c.dp(1.2)); }
+    else c.circle(x, y, 0, WHITE, nb, c.dp(1.6));
+    c.label(sp.name.s, x, y, nb, C(0xFFDDE3FF), 11, c.dp(sp.dy));
+  }
+}
+let MW_SPOTS_ = null;
+function MW_SPOTS() {
+  return MW_SPOTS_ || (MW_SPOTS_ = [
+    { name: S.gaiaBh, ly: 1560, deg: 250, color: C(0x889A7AFF), glowDp: 10, dark: true, lo: 19.95, hi: 20.4, dy: -18 },
+    { name: S.boomerang, ly: 5000, deg: 200, color: C(0xFF9ED8FF), glowDp: 9, dark: false, lo: 20.55, hi: 20.95, dy: -18 },
+    { name: S.bigStar, ly: 19000, deg: 45, color: C(0xFFFF6A4A), glowDp: 13, dark: false, lo: 20.8, hi: 21.25, dy: 18 },
+  ]);
 }
 
 // ── 4. 태양 이웃 별들 ───────────────────────────────────────────────
@@ -543,6 +625,26 @@ function drawNeighbors(c, b, a) {
   c.glow(0, 0, c.dp(12), SUN_COLOR, b);
   c.circle(0, 0, 0, WHITE, b, c.dp(2.5));
   c.label(S.sun.s, 0, 0, b * c.band(16.4, 19.2), C(0xFFFFD34D), 12, c.dp(20), true);
+  // 외계 행성들: 별 옆을 도는 작은 행성
+  for (const e of EXOS()) {
+    const sx0 = Math.cos(e.deg * Math.PI / 180) * e.ly * LY, sy0 = Math.sin(e.deg * Math.PI / 180) * e.ly * LY;
+    const dist = Math.hypot(sx0, sy0) * c.k, vis = b * ramp(dist, 30, 70);
+    if (vis <= 0.003) continue;
+    if (e.star) { c.glow(sx0, sy0, c.dp(9), C(0xFFFFE6C0), vis); c.circle(sx0, sy0, 0, WHITE, vis, c.dp(1.8)); }
+    const an = c.t * 0.9 + e.deg, orb = c.dp(11) / c.k;
+    c.ring(sx0, sy0, orb, C(0x66FFFFFF), vis * 0.5, c.dp(0.8));
+    c.circle(sx0 + Math.cos(an) * orb, sy0 + Math.sin(an) * orb, 0, e.color, vis, c.dp(2.6));
+    c.label(e.name.s, sx0, sy0, vis * (e.star ? ramp(dist, 60, 110) : ramp(dist, 110, 170)), C(0xFFFFE6A0), 11, e.star ? c.dp(22) : c.dp(-20), true);
+  }
+}
+let EXOS_ = null;
+function EXOS() {
+  return EXOS_ || (EXOS_ = [
+    { name: S.proximaB, ly: 4.24, deg: 205, color: C(0xFF8FD0FF), star: false },
+    { name: S.cancriE, ly: 41, deg: 232, color: C(0xFFE8F4FF), star: true },
+    { name: S.hd189, ly: 64.5, deg: 52, color: C(0xFF3A6BFF), star: true },
+    { name: S.wasp76, ly: 634, deg: 168, color: C(0xFFFF9A40), star: true },
+  ]);
 }
 
 // ── 5. 오르트 구름 ─────────────────────────────────────────────────
@@ -591,9 +693,33 @@ function drawSolarSystem(c, b) {
   for (const p of PLANETS) {
     c.ring(SUN_X, SUN_Y, p.r, orbit, b * 0.35, c.dp(1), !!p.dwarf);
     const x = SUN_X + p.r * Math.cos(p.deg * Math.PI / 180), y = SUN_Y + p.r * Math.sin(p.deg * Math.PI / 180);
-    if (p.rings) c.ring(x, y, c.dp(p.size * 1.9) / c.k, C(0xFFEADBB0), b * 0.8, c.dp(1.2));
+    const rp = c.dp(p.size) / c.k;
+    if (p.rings) tiltedRing(c, x, y, rp * 2.1, rp * 0.7, C(0xFFEADBB0), b * 0.85, true);
     c.sphere(x, y, 0, p.color, b, c.dp(p.size));
+    if (p.rings) tiltedRing(c, x, y, rp * 2.1, rp * 0.7, C(0xFFEADBB0), b * 0.85, false);
+    if (p.name === S.jupiter) {
+      c.line(x - rp * 0.85, y - rp * 0.3, x + rp * 0.85, y - rp * 0.3, C(0xFFA0744A), b * 0.8, Math.max(1, c.dp(p.size) * 0.16));
+      c.line(x - rp * 0.9, y + rp * 0.15, x + rp * 0.9, y + rp * 0.15, C(0xFFB8875A), b * 0.7, Math.max(1, c.dp(p.size) * 0.14));
+      c.oval(x + rp * 0.3, y + rp * 0.42, rp * 0.26, rp * 0.16, C(0xFFD0503A), b);
+      c.label(S.redSpot.s, x, y, b * c.band(12.0, 12.9), C(0xFFFFC8B0), 10, c.dp(-16));
+    }
+    if (p.rings) c.label(S.saturnRings.s, x, y, b * c.band(12.0, 13.2), C(0xFFFFF0C8), 10, c.dp(-18));
     c.label(p.name.s, x, y, b * c.band(11.9, 13.9), LABEL_SOFT, 11, c.dp(16));
+  }
+  // 보이저 1호: 1977년에 떠나 지금은 태양에서 약 165 AU(빛으로 23시간)
+  const vb = b * c.band(12.6, 14.4);
+  if (vb > 0.003) {
+    const an = -112 * Math.PI / 180, far = 165 * AU, pts = [];
+    for (let n = 0; n <= 20; n++) {
+      const f = n / 20, bend = Math.sin(f * Math.PI) * 0.12;
+      pts.push(SUN_X + Math.cos(an + bend) * far * f, SUN_Y + Math.sin(an + bend) * far * f);
+    }
+    c.polyline(pts, C(0x88B8C8FF), vb * 0.6, c.dp(1));
+    const vx = pts[40], vy = pts[41];
+    c.glow(vx, vy, c.dp(7), C(0xFFCFE0FF), vb);
+    c.circle(vx, vy, 0, WHITE, vb, c.dp(2));
+    c.line(vx, vy, vx + c.dp(6) / c.k, vy - c.dp(3) / c.k, WHITE, vb, c.dp(1));
+    c.label(S.voyager.s, vx, vy, vb, C(0xFFDDE6FF), 11, c.dp(18), true);
   }
   c.label(S.kuiper.s, SUN_X, SUN_Y - 6.2e12, b * c.band(12.6, 13.9), C(0xFFB0BCD8), 11);
   c.glow(SUN_X, SUN_Y, c.dp(14), SUN_COLOR, b);
@@ -607,22 +733,38 @@ const Asteroids = (() => {
   return p;
 })();
 
+/** 기울어진 고리(타원). back=true 면 행성 뒤쪽 절반, false 면 앞쪽 절반 */
+function tiltedRing(c, x, y, rx, ry, col, a, back) {
+  const pts = [];
+  for (let n = 0; n <= 24; n++) { const an = (back ? Math.PI : 0) + n * Math.PI / 24; pts.push(x + Math.cos(an) * rx, y + Math.sin(an) * ry); }
+  c.polyline(pts, col, a, Math.max(1, c.px(ry) * 0.35));
+}
 function drawInner(c, b) {
   const orbit = C(0xFF8899CC);
   c.dots(Asteroids, C(0xFFA89A88), c.dp(1.3), b * 0.6);
   c.label(S.asteroids.s, SUN_X + 3.9e11, SUN_Y, b * c.band(11.2, 12.5), C(0xFFC8B8A0), 11);
-  const list = [[S.mercury, 5.79e10, 30, C(0xFFB8A99A)], [S.venus, 1.082e11, 150, C(0xFFF0D9A0)], [S.mars, 2.279e11, 290, C(0xFFE07050)]];
+  const list = [[S.mercury, 5.79e10, 30, C(0xFFB8A99A)], [S.venus, 1.082e11, 100, C(0xFFF0D9A0)], [S.mars, 2.279e11, 290, C(0xFFE07050)]];
   c.ring(SUN_X, SUN_Y, AU, C(0xFF6FA8FF), b * 0.55, c.dp(1.3));
   for (const [name, rr, deg, col] of list) {
     c.ring(SUN_X, SUN_Y, rr, orbit, b * 0.35, c.dp(1));
     const x = SUN_X + rr * Math.cos(deg * Math.PI / 180), y = SUN_Y + rr * Math.sin(deg * Math.PI / 180);
     c.sphere(x, y, 2.5e6, col, b, c.dp(3.2));
     c.label(name.s, x, y, b * c.band(10.4, 12.4), LABEL_SOFT, 11, c.dp(15));
+    if (name === S.venus) c.label(S.venusDay.s, x, y, b * c.band(11.4, 12.1), C(0xFFFFE6A8), 10, c.dp(30));
+    if (name === S.mars) c.label(S.olympus.s, x, y, b * c.band(11.3, 12.1), C(0xFFFFC0A8), 10, c.dp(30));
+  }
+  // 햇빛이 지구까지 오는 길(8분 20초)
+  const lb = b * c.band(10.3, 12.0);
+  if (lb > 0.003) {
+    c.line(SUN_X, SUN_Y, 0, 0, C(0x55FFE08A), lb, c.dp(1));
+    for (let n = 0; n < 3; n++) { const f = ((c.t / 4) + n / 3) % 1; c.glow(SUN_X * (1 - f), SUN_Y * (1 - f), c.dp(5), C(0xFFFFF0A0), lb); }
+    c.label(S.lightTrip.s, SUN_X * 0.22, SUN_Y * 0.22, lb * (1 - c.band(11.6, 13.0)), C(0xFFFFF0A0), 12, c.dp(-14), true);
   }
   const sr = c.px(6.96e8);
   c.glow(SUN_X, SUN_Y, Math.max(c.dp(26), sr * 3), C(0xFFFFB84D), b);
   c.circle(SUN_X, SUN_Y, 6.96e8, SUN_COLOR, b, c.dp(8));
   c.label(S.sun.s, SUN_X, SUN_Y, b * c.band(10.0, 12.4), C(0xFFFFD34D), 13, Math.max(c.dp(26), sr + c.dp(14)), true);
+  c.label(S.sunCore.s, SUN_X, SUN_Y, b * c.band(11.65, 12.1), C(0xFFFFE0B0), 10, -Math.max(c.dp(26), sr + c.dp(16)));
   c.circle(0, 0, 0, C(0xFF4A90FF), b * ramp(c.logW, 9, 10), c.dp(3.5));
   c.label(S.earth.s, 0, 0, b * c.band(10.5, 12.4), C(0xFF9CC8FF), 12, c.dp(16), true);
 }
@@ -641,6 +783,7 @@ function drawEarthMoon(c, b) {
   }
   c.label(S.moon.s, MOON_X, MOON_Y, b * c.band(7.3, 9.9), LABEL_SOFT, 12, Math.max(c.dp(16), rp + c.dp(12)));
   c.label(S.earth.s, 0, 0, b * c.band(8.3, 10.4), C(0xFF9CC8FF), 12, c.dp(18), true);
+  c.label(S.moonAway.s, MOON_X * 0.5, MOON_Y * 0.5, b * c.band(8.3, 9.6), C(0xFFCCD6F0), 10, c.dp(14));
 }
 
 // ── 지도(출발 위치를 정면으로 둔 정사영) ───────────────────────────
@@ -890,6 +1033,15 @@ function drawKidAt(c, b, a) {
   limb(-0.16, -0.28, -0.04, -0.2, SKIN, skinW);
   limb(-0.04, -0.2, 0, -0.08, SKIN, skinW);
   limb(-0.16, -0.28, -0.1, -0.24, shirt, c.px(0.07));
+  if (BODY.branch !== "hand") handShape(c, b);
+  // 🩸 갈래: 팔 안쪽에 비치는 정맥. 확대하면 '혈관' 단계로 이어진다
+  if (BODY.branch === "blood") {
+    const vc = C(0xFF7A6FB8), vw = Math.max(1, c.px(0.006));
+    c.polyline([-0.044, -0.205, -0.036, -0.19, -0.026, -0.16, -0.02, -0.14, -0.013, -0.115, -0.006, -0.09], vc, b * 0.55, vw);
+    c.polyline([-0.026, -0.16, -0.012, -0.17, 0, -0.165], vc, b * 0.4, vw * 0.7);
+    c.polyline([-0.006, -0.09, -0.016, -0.07, -0.024, -0.05], vc, b * 0.4, vw * 0.7);
+    c.polyline([-0.006, -0.09, 0.008, -0.068, 0.016, -0.05], vc, b * 0.4, vw * 0.7);
+  }
   c.rrect(-0.48, -0.34, -0.12, 0.08, 0.07, shirt, b);
   c.circle(-0.30, -0.47, 0.12, hair, b);
   c.circle(-0.30, -0.445, 0.105, SKIN, b);
@@ -909,6 +1061,11 @@ function drawKidAt(c, b, a) {
 function drawHand(c, b, a) {
   if (a > 0.003) blanketChecker(c, -c.hwX - 0.1, -c.hwY - 0.1, c.hwX + 0.1, c.hwY + 0.1, a);
   if (b <= 0.003) return;
+  handShape(c, b);
+  c.label(S.backOfHand.s, 0, 0, b * c.band(-1.35, -0.55), C(0xFF5A3A2A), 12, c.dp(-18), true);
+}
+// 손목에서 손끝까지. 손 갈래에서는 '손' 단계가, 다른 갈래에서는 '나' 그림이 그린다(손이 사라지지 않게)
+function handShape(c, b) {
   c.line(-0.04, -0.2, 0, -0.07, SKIN, b, c.px(0.06));
   c.line(-0.035, -0.03, -0.066, 0.025, SKIN, b, c.px(0.022));
   c.rrect(-0.044, -0.08, 0.044, 0.026, 0.026, SKIN, b);
@@ -922,7 +1079,6 @@ function drawHand(c, b, a) {
     c.circle(x, 0.006, 0.0035, SKIN_DARK, b * 0.35);
   }
   for (let n = 0; n < 4; n++) c.line(xs[n] * 0.6, -0.055, xs[n], -0.002, SKIN_DARK, b * 0.25, Math.max(1, c.px(0.002)));
-  c.label(S.backOfHand.s, 0, 0, b * c.band(-1.35, -0.55), C(0xFF5A3A2A), 12, c.dp(-18), true);
 }
 
 // ── 15. 피부 ───────────────────────────────────────────────────────
@@ -1615,12 +1771,151 @@ function drawUniverse(g, w, h, ref, logW, t, density) {
     }
   }
   const c = new Ctx(g, w, h, k, t, logW, density);
+  drawSecretBack(c);
   for (let i = 0; i < LEVELS.length; i++) {
     const b = body[i], a = amb[i];
     if (b < 0.003 && a < 0.003) continue;
     LEVELS[i].draw(c, b, a);
   }
+  drawSecretFront(c);
   g.globalAlpha = 1;
+}
+
+// ── 🛸 이스터에그: 다중우주에서 한참 더 축소하면 우리 우주가 거대 외계인들의 구슬(앱 SecretScene.kt 와 같은 그림) ──
+const SECRET_MAX = 31.0, SECRET_LOG = 29.8;
+const MARBLE_R = 2.3e28, UM = MARBLE_R / 0.008;
+const u = v => v * UM;
+const SAND = C(0xFF5B4A7E), SAND_DARK = C(0xFF45375F), SAND_LIGHT = C(0xFF75639A);
+const MARBLES = [
+  [-0.16, -0.10, 0.009, C(0xFFFF7AB8), C(0xFF7A1050), 1],
+  [0.12, -0.19, 0.010, C(0xFF7FE3FF), C(0xFF104A7A), 2],
+  [-0.05, 0.17, 0.008, C(0xFFB9FF8A), C(0xFF2E6A10), 3],
+  [0.20, 0.05, 0.009, C(0xFFFFD36B), C(0xFF7A4A08), 4],
+  [-0.24, 0.12, 0.010, C(0xFFC6A8FF), C(0xFF3A1E7A), 5],
+  [0.03, -0.29, 0.008, C(0xFFFF9A6B), C(0xFF7A2A08), 6],
+  [-0.42, -0.30, 0.009, C(0xFF8AFFD8), C(0xFF0E6A50), 7],
+  [0.45, -0.045, 0.011, C(0xFFFFFFFF), C(0xFF5A6AB0), 8],
+];
+const RING_Y = -0.02, RING_R = 0.36;
+const BUBBLE_TINTS = [C(0xFFFF9EC8), C(0xFF8FE3FF), C(0xFFB9A8FF), C(0xFF9BFFC0)];
+function drawSecretBack(c) {
+  const sm = ramp(c.logW, 28.95, 29.5);
+  if (sm <= 0.003) return;
+  const sand = ramp(c.logW, 29.25, 29.85);
+  if (sand > 0.003) {
+    c.fill(SAND, sand);
+    const cell = u(0.03);
+    c.grid(cell, 4000, (i, j, x, y) => {
+      const gx = x + cell * hash(i, j, 31), gy = y + cell * hash(i, j, 32);
+      c.circle(gx, gy, u(0.002) * (0.5 + hash(i, j, 33)), hash(i, j, 34) > 0.5 ? SAND_DARK : SAND_LIGHT, sand * 0.8, 1);
+    });
+    c.ring(0, u(RING_Y), u(RING_R), SAND_DARK, sand, Math.max(2, c.px(u(0.014))));
+    c.ring(0, u(RING_Y + 0.005), u(RING_R), SAND_LIGHT, sand * 0.5, Math.max(1, c.px(u(0.004))));
+    for (const m of MARBLES) marble(c, ...m, sand);
+  }
+  c.circle(u(0.003), u(0.004), MARBLE_R * 1.03, C(0xFF221838), sand * 0.7);
+  c.circle(0, 0, MARBLE_R, C(0xFF07061A), sm);
+  const inner = ramp(c.logW, 30.1, 30.6);
+  if (inner > 0.003) {
+    c.glow(0, 0, c.px(MARBLE_R * 0.9), C(0xFF6A5AD0), inner * 0.8);
+    for (let n = 0; n < 9; n++) {
+      const an = n * 2.4 + 0.3, rr = MARBLE_R * (0.25 + 0.6 * hash(n, 1, 41));
+      c.circle(Math.cos(an) * rr, Math.sin(an) * rr, MARBLE_R * 0.07, BUBBLE_TINTS[n % 4], inner * 0.9, 1);
+    }
+  }
+  const al = ramp(c.logW, 29.8, 30.35);
+  if (al > 0.003) { alienGreen(c, al); alienPurple(c, al); }
+}
+function drawSecretFront(c) {
+  const sm = ramp(c.logW, 28.95, 29.5);
+  if (sm <= 0.003) return;
+  const rm = MARBLE_R;
+  c.ring(0, 0, rm, C(0xFFBFD8FF), sm * 0.55, Math.max(1.5, c.px(rm * 0.035)));
+  c.ring(0, 0, rm * 0.93, C(0xFF8FA8FF), sm * 0.18, Math.max(1, c.px(rm * 0.1)));
+  c.oval(-rm * 0.42, -rm * 0.5, rm * 0.24, rm * 0.13, WHITE, sm * 0.35);
+  c.circle(-rm * 0.18, -rm * 0.66, rm * 0.06, WHITE, sm * 0.5);
+  c.oval(rm * 0.45, rm * 0.55, rm * 0.12, rm * 0.06, WHITE, sm * 0.15);
+  c.label(S.ourMarble.s, 0, MARBLE_R, sm * c.band(29.4, 30.5), C(0xFFFFE6A0), 12, Math.max(c.dp(16), c.px(MARBLE_R) * 0.15 + c.dp(14)), true);
+  c.label(S.otherMarbles.s, u(-0.16), u(-0.10), c.band(29.75, 30.4), C(0xFFFFD0E8), 11, Math.max(c.dp(14), c.px(u(0.009)) + c.dp(12)));
+  c.label(S.secretJoke.s, 0, -c.hwY * 0.62, c.band(30.2, 31.5), C(0xFFE6DDFF), 12);
+  c.label(S.alienCheer.s, u(-0.72), u(-1.5), ramp(c.logW, 30.4, 30.7), WHITE, 13, 0, true);
+}
+function marble(c, x, y, r, hi, lo, seed, a) {
+  const xm = u(x), ym = u(y), rm = u(r);
+  if (a <= 0.003 || !c.visible(xm, ym, c.px(rm) * 1.5)) return;
+  c.circle(xm + rm * 0.25, ym + rm * 0.3, rm * 1.05, C(0xFF2E2346), a * 0.5);
+  c.circle(xm, ym, rm, lo, a, 1);
+  c.circle(xm - rm * 0.15, ym - rm * 0.15, rm * 0.78, lerpC(lo, hi, 0.55), a);
+  if (c.px(rm) > 5) {
+    const pts = [];
+    for (let n = 0; n < 13; n++) {
+      const tt = n / 12, an = seed * 1.7 + tt * Math.PI * 1.6, rr = rm * (0.15 + 0.6 * tt);
+      pts.push(xm + Math.cos(an) * rr, ym + Math.sin(an) * rr);
+    }
+    c.polyline(pts, hi, a * 0.85, Math.max(1, c.px(rm * 0.16)));
+  }
+  c.circle(xm - rm * 0.38, ym - rm * 0.4, rm * 0.2, WHITE, a * 0.75);
+}
+function limb(c, pts, col, a, wReal) { c.polyline(pts.map(u), col, a, Math.max(1.5, c.px(u(wReal)))); }
+function alienEye(c, x, y, r, iris, lx, ly, blink, a) {
+  if (blink) { c.oval(u(x), u(y), u(r), u(r * 0.18), C(0xFF1A2A10), a); return; }
+  c.circle(u(x), u(y), u(r), WHITE, a);
+  c.circle(u(x + lx * r), u(y + ly * r), u(r * 0.55), iris, a);
+  c.circle(u(x + lx * r * 1.2), u(y + ly * r * 1.2), u(r * 0.28), C(0xFF101018), a);
+  c.circle(u(x - r * 0.3), u(y - r * 0.35), u(r * 0.15), WHITE, a * 0.9);
+}
+function alienGreen(c, a) {
+  const skin = C(0xFF6BD36B), dark = C(0xFF3E9A48), t = c.t;
+  c.oval(u(0.50), u(-0.33), u(0.15), u(0.10), dark, a);
+  c.oval(u(0.92), u(-0.30), u(0.15), u(0.10), dark, a);
+  c.oval(u(0.70), u(-0.72), u(0.32), u(0.38), skin, a);
+  c.oval(u(0.70), u(-0.62), u(0.18), u(0.20), C(0xFF9BE89B), a * 0.7);
+  limb(c, [0.95, -0.85, 1.08, -0.52, 0.98, -0.36], skin, a, 0.09);
+  c.circle(u(0.98), u(-0.36), u(0.07), skin, a);
+  limb(c, [0.45, -0.88, 0.40, -0.42, 0.52, -0.02], skin, a, 0.09);
+  const flick = (t % 6) < 0.25;
+  c.circle(u(0.54), u(-0.02), u(0.07), skin, a);
+  for (let n = 0; n < 3; n++) { const fx = 0.60 + n * 0.035, fy = -0.05 + n * 0.035; limb(c, [fx - 0.02, fy, fx + 0.03, fy + 0.02], dark, a, 0.032); }
+  const tip = flick ? [0.466, -0.036] : [0.488, -0.018];
+  limb(c, [0.53, 0.01, tip[0], tip[1]], skin, a, 0.035);
+  c.oval(u(0.66), u(-1.28), u(0.36), u(0.30), skin, a);
+  c.oval(u(0.66), u(-1.18), u(0.30), u(0.18), C(0xFF7FDC7F), a * 0.6);
+  const sway = Math.sin(t * 1.8) * 0.05, ant = C(0xFFFFF27A);
+  limb(c, [0.54, -1.52, 0.48 + sway, -1.78], dark, a, 0.025);
+  limb(c, [0.78, -1.52, 0.86 + sway, -1.80], dark, a, 0.025);
+  c.glow(u(0.48 + sway), u(-1.80), Math.max(c.dp(3), c.px(u(0.09))), ant, a);
+  c.glow(u(0.86 + sway), u(-1.82), Math.max(c.dp(3), c.px(u(0.09))), ant, a);
+  c.circle(u(0.48 + sway), u(-1.80), u(0.035), ant, a);
+  c.circle(u(0.86 + sway), u(-1.82), u(0.035), ant, a);
+  const blink = (t % 4.3) < 0.14, iris = C(0xFF3A8AFF);
+  alienEye(c, 0.55, -1.30, 0.065, iris, -0.35, 0.45, blink, a);
+  alienEye(c, 0.66, -1.38, 0.075, iris, -0.35, 0.45, blink, a);
+  alienEye(c, 0.77, -1.30, 0.065, iris, -0.35, 0.45, blink, a);
+  limb(c, [0.58, -1.14, 0.62, -1.11, 0.70, -1.11, 0.74, -1.14], C(0xFF1F5A28), a, 0.018);
+  c.circle(u(0.67), u(-1.10), u(0.025), C(0xFFFF7A9A), a);
+}
+function alienPurple(c, a) {
+  const skin = C(0xFFC48AFF), dark = C(0xFF8A5AC8), t = c.t;
+  c.oval(u(-0.88), u(-0.20), u(0.14), u(0.10), dark, a);
+  c.oval(u(-0.52), u(-0.22), u(0.14), u(0.10), dark, a);
+  c.oval(u(-0.72), u(-0.58), u(0.30), u(0.36), skin, a);
+  for (let n = 0; n < 3; n++) c.circle(u(-0.80 + n * 0.09), u(-0.62 + (n % 2) * 0.1), u(0.03), C(0xFFE6C8FF), a * 0.8);
+  const wave = Math.sin(t * 4) * 0.08;
+  limb(c, [-0.95, -0.70, -1.12, -0.98, -1.10 + wave, -1.30], skin, a, 0.085);
+  c.circle(u(-1.10 + wave), u(-1.32), u(0.075), skin, a);
+  for (let n = -1; n <= 1; n++) limb(c, [-1.10 + wave, -1.36, -1.10 + wave + n * 0.06, -1.46], skin, a, 0.03);
+  limb(c, [-0.48, -0.66, -0.36, -0.40, -0.40, -0.22], skin, a, 0.085);
+  c.oval(u(-0.40), u(-0.16), u(0.10), u(0.08), C(0xFFD9A86A), a);
+  limb(c, [-0.46, -0.22, -0.34, -0.22], C(0xFF8A5A2A), a, 0.02);
+  c.circle(u(-0.43), u(-0.15), u(0.012), C(0xFF7FE3FF), a);
+  c.circle(u(-0.38), u(-0.13), u(0.011), C(0xFFFFD36B), a);
+  c.oval(u(-0.72), u(-1.05), u(0.32), u(0.33), skin, a);
+  c.circle(u(-0.88), u(-1.30), u(0.05), C(0xFFE6C8FF), a * 0.7);
+  c.circle(u(-0.55), u(-1.28), u(0.04), C(0xFFE6C8FF), a * 0.7);
+  const blink = ((t + 2.1) % 5.1) < 0.15;
+  alienEye(c, -0.72, -1.10, 0.13, C(0xFFFF6AB0), 0.35, 0.45, blink, a);
+  c.oval(u(-0.72), u(-0.86), u(0.05), u(0.065), C(0xFF3A1A50), a);
+  c.oval(u(-0.72), u(-0.84), u(0.03), u(0.03), C(0xFFFF7A9A), a);
 }
 
 // ── 크기 글자 ──────────────────────────────────────────────────────
@@ -1679,7 +1974,9 @@ function drawVessel(c, b, a) {
     });
   }
   if (b <= 0.003) return;
-  const bb = xray(c, b, -2.52), far = c.hwX * 1.2;
+  // 팔이 화면을 다 덮은 뒤에야 나타난다(그 전엔 '나' 그림의 팔 정맥이 자리를 알려 준다)
+  const bb = xray(c, b, -2.52) * ramp(-c.logW, 0.95, 1.3), far = c.hwX * 1.2;
+  if (bb <= 0.003) return;
   c.glow(0, 0, Math.max(c.px(VES_R * 4), c.dp(10)), C(0x66B02020), bb);
   c.rect(-far, -VES_R - WALL, far, VES_R + WALL, C(0xFFC8505A), bb);
   c.rect(-far, -VES_R - WALL * 0.45, far, VES_R + WALL * 0.45, C(0xFFA8303C), bb);

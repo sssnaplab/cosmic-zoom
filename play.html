@@ -120,6 +120,25 @@
   #expert .foot .grow { flex: 1; }
   #expert .btn.ghost:disabled { opacity: .35; cursor: default; }
   #fact-body { font-size: 15px; line-height: 1.45; margin-top: 4px; }
+  .vid-link { display: none; margin-top: 8px; border: 0; border-radius: 999px; padding: 6px 12px; background: #3A1F2E; color: #FFB3B3;
+    font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .vid-link.on { display: inline-block; }
+  #videos { width: min(94vw, 560px); max-width: none; }
+  #vd-title { margin: 0; color: var(--gold); }
+  #vd-sub { color: var(--soft); font-size: 14px; margin-top: 2px; }
+  #vd-lead { color: #9AA4E0; font-size: 13px; line-height: 1.45; }
+  #vd-list { max-height: 52vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .vid { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; border: 0; border-radius: 14px; padding: 10px 12px; margin: 6px 0;
+    background: #232A66; color: #fff; font: inherit; font-size: 14px; line-height: 1.35; cursor: pointer; }
+  .vid .ic { font-size: 18px; }
+  #vd-gate { display: none; background: #1C2252; border-radius: 14px; padding: 12px 14px; margin-top: 8px; }
+  #vd-gate.on { display: block; }
+  #vd-gate h3 { margin: 0 0 4px; }
+  #vd-gate p { margin: 6px 0; }
+  #vd-gate-leave { color: var(--soft); font-size: 13px; }
+  #vd-gate-in { font: inherit; font-size: 18px; width: 8em; padding: 8px 10px; border-radius: 10px; border: 1px solid #5A63B8; background: #0E1230; color: #fff; }
+  #vd-gate-wrong { color: #FF9A9A; font-size: 13px; min-height: 1em; }
+  #videos .grow { flex: 1; }
   .row { display: flex; gap: 6px; width: calc(100% - 48px); max-width: 640px; margin: 10px 48px 0 0; }
   .pill { flex: 1 1 auto; min-width: 0; line-height: 1.15; min-height: 44px; border: 0; border-radius: 22px; background: var(--panel); color: #fff; font: inherit;
     font-size: 13px; font-weight: 700; padding: 6px 7px; cursor: pointer; }
@@ -180,6 +199,7 @@
     <div id="fact-head"></div>
     <div id="fact-body"></div>
     <div id="fact-more"></div>
+    <button id="fact-videos" class="vid-link"></button>
   </div>
   <div class="row">
     <button id="btn-space" class="pill"></button>
@@ -269,6 +289,22 @@
     <details style="margin-top:12px"><summary id="bk-credits"></summary><p id="bk-credits-body"></p></details>
   </div>
   <div class="foot"><span class="grow"></span><button id="bk-close" class="btn gold"></button></div>
+</dialog>
+
+<dialog id="videos">
+  <h2 id="vd-title"></h2>
+  <div id="vd-sub"></div>
+  <p id="vd-lead"></p>
+  <div id="vd-list"></div>
+  <div id="vd-gate">
+    <h3 id="vd-gate-title"></h3>
+    <p id="vd-gate-leave"></p>
+    <p id="vd-gate-q"></p>
+    <input id="vd-gate-in" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">
+    <p id="vd-gate-wrong"></p>
+    <div class="dlg-btns"><button id="vd-gate-cancel" class="btn ghost"></button><button id="vd-gate-ok" class="btn gold"></button></div>
+  </div>
+  <div class="dlg-btns"><button id="vd-channel" class="btn ghost"></button><span class="grow"></span><button id="vd-close" class="btn gold"></button></div>
 </dialog>
 
 <dialog id="app-sheet">
